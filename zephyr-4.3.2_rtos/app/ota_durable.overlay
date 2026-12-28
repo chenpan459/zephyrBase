@@ -1,0 +1,29 @@
+/* 显式选择的持久化布局；必须和匹配的 MCUboot 一起本地迁移部署。 */
+&flash0 {
+	partitions {
+		/delete-node/ partition@20000;
+		/delete-node/ partition@80000;
+		/delete-node/ partition@e0000;
+
+		slot0_partition: partition@20000 {
+			label = "image-0";
+			reg = <0x00020000 0x00040000>;
+		};
+		slot1_partition: partition@60000 {
+			label = "image-1";
+			reg = <0x00060000 0x00040000>;
+		};
+		scratch_partition: partition@a0000 {
+			label = "image-scratch";
+			reg = <0x000a0000 0x00020000>;
+		};
+		ota_journal0: partition@c0000 {
+			label = "ota-journal-0";
+			reg = <0x000c0000 0x00020000>;
+		};
+		ota_journal1: partition@e0000 {
+			label = "ota-journal-1";
+			reg = <0x000e0000 0x00020000>;
+		};
+	};
+};

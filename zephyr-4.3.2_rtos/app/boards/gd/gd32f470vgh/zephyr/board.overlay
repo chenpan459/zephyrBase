@@ -1,0 +1,473 @@
+/*
+ * Application board configuration for CPC_TEST02.
+ * Pin assignment from CPC2000_TEST02_V1.0/CPC_TEST02_GD32F470引脚定义.xlsx.
+ *
+ * Applied only to the Zephyr application. MCUboot keeps mcuboot/board.dts.
+ * Direction follows the sheet column 输入/输出. The IN/OUT suffix on a net
+ * name is the peer's view. Active-low outputs start at logical low, which
+ * is a physical high. SWD, BOOT0, oscillators and unnamed nets stay unused.
+ */
+
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+#include <dt-bindings/pinctrl/gd32f470v(e-g-i-k)xx-pinctrl.h>
+
+&pinctrl {
+	usart1_default: usart1_default {
+		group1 {
+			pinmux = <USART1_TX_PD5>, <USART1_RX_PD6>;
+		};
+	};
+
+	uart7_default: uart7_default {
+		group1 {
+			/* PE0 UART7_RX <= MPU1_RK35_UART1_TX
+			 * PE1 UART7_TX => MPU1_RK35_UART1_RX
+			 */
+			pinmux = <UART7_RX_PE0>, <UART7_TX_PE1>;
+		};
+	};
+
+	i2c0_default: i2c0_default {
+		group1 {
+			pinmux = <I2C0_SCL_PB6>, <I2C0_SDA_PB7>;
+			drive-open-drain;
+		};
+	};
+
+	i2c1_default: i2c1_default {
+		group1 {
+			pinmux = <I2C1_SCL_PB10>, <I2C1_SDA_PC12>;
+			drive-open-drain;
+		};
+	};
+
+	i2c2_default: i2c2_default {
+		group1 {
+			pinmux = <I2C2_SCL_PA8>, <I2C2_SDA_PC9>;
+			drive-open-drain;
+		};
+	};
+
+	pwm8_default: pwm8_default {
+		group1 {
+			/* MPU1_Heartbeat_IN, GD32 drives TIMER8_CH1. */
+			pinmux = <TIMER8_CH1_PE6>;
+		};
+	};
+
+	/* LAN9252 PDI example wiring. Confirm these pins against the schematic
+	 * before changing the LAN9252 node status to "okay". */
+	lan9252_spi2_default: lan9252_spi2_default {
+		group1 {
+			pinmux = <SPI2_SCK_PB3>, <SPI2_MISO_PB4>, <SPI2_MOSI_PB5>;
+		};
+	};
+};
+
+/ {
+	leds {
+		compatible = "gpio-leds";
+
+		test_led1: led_1 {
+			gpios = <&gpioe 12 GPIO_ACTIVE_LOW>;
+			label = "TEST_LED1";
+		};
+
+		test_led2: led_2 {
+			gpios = <&gpioe 13 GPIO_ACTIVE_LOW>;
+			label = "TEST_LED2";
+		};
+
+		test_led3: led_3 {
+			gpios = <&gpioe 14 GPIO_ACTIVE_LOW>;
+			label = "TEST_LED3";
+		};
+	};
+
+	gpio_keys {
+		compatible = "gpio-keys";
+
+		key_test: key_test {
+			label = "KEY_TEST";
+			gpios = <&gpioa 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	pwmleds {
+		compatible = "pwm-leds";
+
+		heartbeat_in: heartbeat_in {
+			pwms = <&pwm8 1 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+			label = "MPU1_Heartbeat_IN";
+		};
+	};
+
+	aliases {
+		led0 = &test_led1;
+		led1 = &test_led2;
+		led2 = &test_led3;
+		sw0 = &key_test;
+		pwm-led0 = &heartbeat_in;
+		ipmi-i2c0 = &i2c0;
+		ipmi-i2c1 = &i2c1;
+		psu-i2c = &i2c2;
+		uart-debug = &usart0;
+		uart-reserved = &usart1;
+		uart-mpu = &uart7;
+	};
+};
+
+
+&gpioa {
+	/* --- Power / key --- */
+	power_key_n: power_key_n {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "POWER_KEY_N";
+	};
+
+	/* --- Status LED inputs --- */
+	ipmi_led_alarm: ipmi_led_alarm {
+		gpio-hog;
+		gpios = <4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "IPMI_LED_ALARM";
+	};
+
+	ipmi_led_run: ipmi_led_run {
+		gpio-hog;
+		gpios = <5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "IPMI_LED_RUN";
+	};
+
+	mpu1_led_master: mpu1_led_master {
+		gpio-hog;
+		gpios = <6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "MPU1_LED_Master";
+	};
+
+	/* --- Base ALERT --- */
+	base7_alert1_n: base7_alert1_n {
+		gpio-hog;
+		gpios = <2 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "BASE7_ALERT1_N";
+	};
+};
+
+&gpiob {
+	status = "okay";
+
+	/* --- Base ALERT --- */
+	base2_alert1_n: base2_alert1_n {
+		gpio-hog;
+		gpios = <9 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE2_ALERT1_N";
+	};
+
+	base3_alert1_n: base3_alert1_n {
+		gpio-hog;
+		gpios = <8 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE3_ALERT1_N";
+	};
+
+	base2_alert0_n: base2_alert0_n {
+		gpio-hog;
+		gpios = <12 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE2_ALERT0_N";
+	};
+
+	base1_alert0_n: base1_alert0_n {
+		gpio-hog;
+		gpios = <14 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE1_ALERT0_N";
+	};
+
+	base3_alert0_n: base3_alert0_n {
+		gpio-hog;
+		gpios = <15 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE3_ALERT0_N";
+	};
+
+	/* --- PSU --- */
+	psu3_alert_n: psu3_alert_n {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "PSU3_ALERT_N";
+	};
+};
+
+&gpioc {
+	status = "okay";
+
+	/* --- Base ALERT --- */
+	base6_alert1_n: base6_alert1_n {
+		gpio-hog;
+		gpios = <4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "BASE6_ALERT1_N";
+	};
+
+	base8_alert0_n: base8_alert0_n {
+		gpio-hog;
+		gpios = <5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "BASE8_ALERT0_N";
+	};
+
+	base8_alert1_n: base8_alert1_n {
+		gpio-hog;
+		gpios = <10 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE8_ALERT1_N";
+	};
+
+	base4_alert1_n: base4_alert1_n {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE4_ALERT1_N";
+	};
+
+	/* --- PSU PWOK --- */
+	psu2_pwok: psu2_pwok {
+		gpio-hog;
+		gpios = <6 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU2_PWOK";
+	};
+
+	psu1_pwok: psu1_pwok {
+		gpio-hog;
+		gpios = <7 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU1_PWOK";
+	};
+
+	psu3_pwok: psu3_pwok {
+		gpio-hog;
+		gpios = <8 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU3_PWOK";
+	};
+};
+
+&gpiod {
+	status = "okay";
+
+	/* --- PSU PSON (input) --- */
+	psu1_pson_n: psu1_pson_n {
+		gpio-hog;
+		gpios = <0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "PSU1_PSON_N";
+	};
+
+	psu2_pson_n: psu2_pson_n {
+		gpio-hog;
+		gpios = <1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "PSU2_PSON_N";
+	};
+
+	psu3_pson_n: psu3_pson_n {
+		gpio-hog;
+		gpios = <2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "PSU3_PSON_N";
+	};
+
+	/* --- Base ALERT --- */
+	base1_alert1_n: base1_alert1_n {
+		gpio-hog;
+		gpios = <7 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE1_ALERT1_N";
+	};
+
+	base4_alert0_n: base4_alert0_n {
+		gpio-hog;
+		gpios = <9 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE4_ALERT0_N";
+	};
+
+	base5_alert1_n: base5_alert1_n {
+		gpio-hog;
+		gpios = <12 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE5_ALERT1_N";
+	};
+
+	/* --- PSU ALERT --- */
+	psu1_alert_n: psu1_alert_n {
+		gpio-hog;
+		gpios = <10 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "PSU1_ALERT_N";
+	};
+
+	psu2_alert_n: psu2_alert_n {
+		gpio-hog;
+		gpios = <11 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "PSU2_ALERT_N";
+	};
+
+	/* --- PSU INPUT_OK --- */
+	psu2_input_ok: psu2_input_ok {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU2_INPUT_OK";
+	};
+
+	psu3_input_ok: psu3_input_ok {
+		gpio-hog;
+		gpios = <14 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU3_INPUT_OK";
+	};
+
+	psu1_input_ok: psu1_input_ok {
+		gpio-hog;
+		gpios = <15 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "PSU1_INPUT_OK";
+	};
+};
+
+&gpioe {
+	status = "okay";
+
+	/* --- MPU interconnect --- */
+	mpu1_detect_mpu2: mpu1_detect_mpu2 {
+		gpio-hog;
+		gpios = <2 GPIO_ACTIVE_LOW>;
+		output-low;
+		line-name = "MPU1_DETECT_MPU2";
+	};
+	mpu1_reset_out: mpu1_reset_out {
+		gpio-hog;
+		gpios = <3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		input;
+		line-name = "MPU1_RESET_OUT";
+	};
+
+	mpu1_reset_in: mpu1_reset_in {
+		gpio-hog;
+		gpios = <4 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "MPU1_RESET_IN";
+	};
+
+	/* Peer TIMER8_CH0; CH1 is PWM out (MPU1_Heartbeat_IN). */
+	mpu1_heartbeat_out: mpu1_heartbeat_out {
+		gpio-hog;
+		gpios = <5 GPIO_PULL_DOWN>;
+		input;
+		line-name = "MPU1_Heartbeat_OUT";
+	};
+
+	/* --- Base ALERT --- */
+	base7_alert0_n: base7_alert0_n {
+		gpio-hog;
+		gpios = <7 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE7_ALERT0_N";
+	};
+
+	base6_alert0_n: base6_alert0_n {
+		gpio-hog;
+		gpios = <8 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE6_ALERT0_N";
+	};
+
+	base5_alert0_n: base5_alert0_n {
+		gpio-hog;
+		gpios = <9 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "BASE5_ALERT0_N";
+	};
+};
+
+&usart1 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&usart1_default>;
+	pinctrl-names = "default";
+};
+
+&uart7 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart7_default>;
+	pinctrl-names = "default";
+};
+
+&i2c0 {
+	status = "okay";
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+};
+
+&i2c1 {
+	status = "okay";
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+};
+
+&i2c2 {
+	status = "okay";
+	pinctrl-0 = <&i2c2_default>;
+	pinctrl-names = "default";
+};
+
+&timer8 {
+	status = "okay";
+	prescaler = <240>;
+
+	pwm8: pwm {
+		status = "okay";
+		pinctrl-0 = <&pwm8_default>;
+		pinctrl-names = "default";
+	};
+};
+
+/*
+ * LAN9252 is deliberately disabled by default because the current board
+ * description does not contain its actual CS/IRQ/RESET wiring. The driver is
+ * complete and can be enabled by changing the node status after verification.
+ */
+&spi2 {
+	status = "okay";
+	pinctrl-0 = <&lan9252_spi2_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioa 15 GPIO_ACTIVE_LOW>;
+
+	lan9252: lan9252@0 {
+		compatible = "microchip,lan9252";
+		reg = <0>;
+		spi-max-frequency = <8000000>;
+		/* These are local DPRAM addresses and must match the master/SII map. */
+		rxpdo-address = <0x1000>;
+		/* SM2/SM3 各自需要三个 16 字节缓冲区，不能只间隔 16 字节。 */
+		txpdo-address = <0x1030>;
+		cycle-us = <1000>;
+		status = "disabled";
+		/* irq-gpios = <&gpioe 10 GPIO_ACTIVE_LOW>; */
+		/* reset-gpios = <&gpioe 11 GPIO_ACTIVE_LOW>; */
+	};
+};

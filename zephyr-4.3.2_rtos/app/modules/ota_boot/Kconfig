@@ -1,0 +1,11 @@
+if MCUBOOT
+
+config APP_ECAT_OTA_TRUST_HEADER
+	string "Absolute path to the public OTA policy header"
+	default ""
+
+config APP_ECAT_OTA_LAYOUT_ID
+	hex "Signed OTA layout identifier"
+	default 0
+
+endif

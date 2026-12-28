@@ -1,0 +1,4 @@
+name: seagull_ota_boot
+build:
+  cmake: .
+  kconfig: Kconfig

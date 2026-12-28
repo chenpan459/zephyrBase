@@ -1,0 +1,12 @@
+/ {
+	aliases {
+		watchdog0 = &fwdgt;
+	};
+	chosen {
+		zephyr,watchdog = &fwdgt;
+	};
+};
+
+&fwdgt {
+	status = "okay";
+};

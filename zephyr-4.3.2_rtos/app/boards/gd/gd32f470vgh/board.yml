@@ -1,0 +1,6 @@
+board:
+  name: gd32f470vgh
+  full_name: GigaDevice GD32F470VGH
+  vendor: gd
+  socs:
+    - name: gd32f470

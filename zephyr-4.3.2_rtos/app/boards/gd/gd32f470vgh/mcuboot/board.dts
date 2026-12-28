@@ -1,0 +1,80 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * MCUboot board base for GD32F470VGH (1024 KB flash).
+ * Application pins are in ../zephyr/ and are not part of this image.
+ */
+
+/dts-v1/;
+
+#include <mem.h>
+#include <gd/gd32f4xx/gd32f470.dtsi>
+#include "pinctrl.dtsi"
+
+/ {
+	model = "CPC_TEST02 GD32F470VGH6";
+	compatible = "gd,gd32f470vgh";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,console = &usart0;
+		zephyr,shell-uart = &usart0;
+		zephyr,flash-controller = &fmc;
+	};
+};
+
+/*
+ * GD32F470 1024 KB sectors:
+ *   0-3: 16 KB, 4: 64 KB, 5-11: 128 KB.
+ * Partitions stay on those boundaries so an erase cannot cross a slot.
+ * MCUboot occupies the first 64 KB. Each image slot is 384 KB.
+ */
+&flash0 {
+	reg = <0x08000000 DT_SIZE_K(1024)>;
+
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x00000000 DT_SIZE_K(64)>;
+			read-only;
+		};
+
+		storage_partition: partition@10000 {
+			label = "storage";
+			reg = <0x00010000 DT_SIZE_K(64)>;
+		};
+
+		slot0_partition: partition@20000 {
+			label = "image-0";
+			reg = <0x00020000 DT_SIZE_K(384)>;
+		};
+
+		slot1_partition: partition@80000 {
+			label = "image-1";
+			reg = <0x00080000 DT_SIZE_K(384)>;
+		};
+
+		/* OTA scratch 交换候选区，保持原有镜像和参数分区地址不变。 */
+		scratch_partition: partition@e0000 {
+			label = "image-scratch";
+			reg = <0x000e0000 DT_SIZE_K(128)>;
+		};
+	};
+};
+
+&gpioa {
+	status = "okay";
+};
+
+&usart0 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&usart0_default>;
+	pinctrl-names = "default";
+};

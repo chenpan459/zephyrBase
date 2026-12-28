@@ -1,0 +1,10 @@
+/* Optional EoE network build: use the on-chip hardware entropy source. */
+/ {
+	chosen {
+		zephyr,entropy = &ecat_entropy;
+	};
+	ecat_entropy: ecat-entropy {
+		compatible = "gd,gd32f470-trng";
+		status = "okay";
+	};
+};

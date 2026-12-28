@@ -1,0 +1,62 @@
+mainmenu "Seagull FOC application"
+
+source "Kconfig.zephyr"
+
+config APP_ECAT_OTA
+	bool "EtherCAT FoE MCUboot firmware update"
+	depends on SOC_GD32F470
+	depends on BOOTLOADER_MCUBOOT && MCUBOOT_BOOTLOADER_MODE_SWAP_SCRATCH
+	depends on FLASH && FLASH_MAP && IMG_MANAGER && WATCHDOG
+	depends on MBEDTLS && MBEDTLS_ECDSA_C && MBEDTLS_SHA256
+	default n
+	help
+	  Requires the matching deployed signed MCUboot, a trusted P-256 public
+	  key, scratch partition and watchdog. Board configuration enables it.
+
+if APP_ECAT_OTA
+
+config APP_ECAT_OTA_PERSISTENT
+	bool "Power-loss resume and persistent audit journal"
+	default n
+	help
+	  Requires two dedicated independently erasable journal partitions.
+	  Select the matching durable flash map in both application and MCUboot.
+	  Current GD32 profile uses 256 KiB slots and 128 KiB checkpoint granularity.
+
+config APP_ECAT_OTA_TRAILER_RESERVE
+	int "Reserved bytes at the end of each image slot"
+	default 4096
+	range 4096 131072
+
+config APP_ECAT_OTA_TRIAL_TIMEOUT_MS
+	int "Unconfirmed application trial deadline in milliseconds"
+	default 60000
+	range 10000 600000
+
+config APP_ECAT_OTA_WORK_TIMEOUT_MS
+	int "Flash job progress timeout in milliseconds"
+	default 30000
+	range 10000 120000
+
+config APP_ECAT_OTA_WATCHDOG_MS
+	int "Hardware watchdog timeout including a single flash sector erase"
+	default 16000
+	range 500 16000
+
+endif
+
+config APP_ECAT_EOE_NET
+	bool "EtherCAT EoE virtual Ethernet interface"
+	depends on NETWORKING && NET_L2_ETHERNET
+	default n
+	help
+	  Connect EoE frames to the Zephyr network stack. Board configuration must
+	  provide a valid unique MAC address and enable use_zephyr_eoe.
+
+config APP_ECAT_GD32_TRNG
+	bool "GD32F470 hardware entropy adapter"
+	depends on SOC_SERIES_GD32F4XX && DT_HAS_GD_GD32F470_TRNG_ENABLED
+	select ENTROPY_GENERATOR
+	select ENTROPY_HAS_DRIVER
+	select USE_GD32_TRNG
+	default n

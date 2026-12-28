@@ -1,0 +1,15 @@
+identifier: gd32f470vgh
+name: GigaDevice GD32F470VGH
+type: mcu
+arch: arm
+ram: 112
+flash: 1024
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - gpio
+  - i2c
+  - pwm
+  - uart
+vendor: gd

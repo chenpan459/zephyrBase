@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: Microchip LAN9252 EtherCAT Slave Controller on SPI
+
+compatible: "microchip,lan9252"
+
+include: spi-device.yaml
+
+properties:
+  sync0-gpios:
+    type: phandle-array
+    description: Optional LAN9252 SYNC0 input for DC-synchronized PDO cycles
+
+  irq-gpios:
+    type: phandle-array
+    description: Optional LAN9252 active-low IRQ input
+
+  reset-gpios:
+    type: phandle-array
+    description: Optional LAN9252 reset output
+
+  rxpdo-address:
+    type: int
+    default: 4096
+    description: Local ESC DPRAM start address for the RxPDO image
+
+  txpdo-address:
+    type: int
+    default: 4144
+    description: Local ESC DPRAM start address for the TxPDO image
+
+  cycle-us:
+    type: int
+    default: 1000
+    description: EtherCAT cyclic service period in microseconds

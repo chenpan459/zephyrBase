@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+description: GD32F470 on-chip TRNG accessed through the GigaDevice HAL
+compatible: "gd,gd32f470-trng"
+include: base.yaml

@@ -1,0 +1,9 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Zephyr requires the board devicetree at this path.
+ * The MCUboot base lives in mcuboot/. The application overlay in
+ * zephyr/ is selected by sysbuild and is not applied to MCUboot.
+ */
+
+#include "mcuboot/board.dts"
