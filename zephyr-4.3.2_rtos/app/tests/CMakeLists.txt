@@ -33,6 +33,16 @@ target_link_libraries(foc_algorithm_test PRIVATE m)
 add_test(NAME foc_algorithm COMMAND foc_algorithm_test)
 set_tests_properties(foc_algorithm PROPERTIES TIMEOUT 15)
 
+add_executable(motor_snapshot_test motor_snapshot_test.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/interfaces/ecat_motor_snapshot.c)
+target_include_directories(motor_snapshot_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src/interfaces)
+target_compile_options(motor_snapshot_test PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME motor_snapshot COMMAND motor_snapshot_test)
+
+add_test(NAME architecture COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/test_architecture.py)
+set_tests_properties(architecture PROPERTIES TIMEOUT 10)
+
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_executable(ota_test ota_test.c ${ECAT}/../ota/ecat_ota.c
     ${ECAT}/../ota/ecat_ota_image.c ${ECAT}/ecat_mailbox.c ${ECAT}/ecat_od.c

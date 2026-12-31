@@ -13,11 +13,11 @@
 #include "ecat_mailbox.h"
 #include "ecat_output_guard.h"
 #include "../foc/foc_adc.h"
+#include "../interfaces/ecat_runtime_hooks.h"
+#include "../interfaces/ecat_motor_snapshot.h"
 
 typedef ecat_power_callback_t ecat_lan9252_power_stage_callback_t;
 typedef ecat_pwm_callback_t ecat_lan9252_pwm_callback_t;
-
-struct ecat_ota_platform_config;
 
 struct ecat_lan9252_config {
 	struct ecat_identity identity;
@@ -29,7 +29,8 @@ struct ecat_lan9252_config {
 	bool use_zephyr_eoe;
 	uint8_t eoe_mac[6];
 	uint16_t rxpdo_address, txpdo_address; /* 两者为 0 时使用设备树值。 */
-	const struct ecat_ota_platform_config *ota; /* 可选 OTA，默认不启用。 */
+	/* 由应用组合层注入；EtherCAT 不依赖具体 OTA/诊断服务。 */
+	const struct ecat_runtime_hooks *services;
 };
 
 struct ecat_lan9252_status {
@@ -86,7 +87,7 @@ int ecat_lan9252_set_pwm_callback(ecat_lan9252_pwm_callback_t callback,
 					  void *context);
 
 /* 获取最新解析并转换的 EtherCAT 控制命令，供 FOC 电流环使用。 */
-int ecat_lan9252_get_foc_command(struct ecat_foc_command *command);
+int ecat_lan9252_get_foc_command(struct ecat_motor_command *command);
 
 /*
  * 使用最新的 EtherCAT 参考值执行一次 FOC 电流环计算。

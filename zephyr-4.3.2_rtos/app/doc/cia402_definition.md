@@ -292,7 +292,7 @@ ecat_lan9252_thread()
     └─ 交换成功且 foc_ready 时
          └─ ecat_lan9252_process_foc_command()
               └─ ecat_foc_bridge_update()
-                   └─ 发布 struct ecat_foc_command
+                   └─ 发布 struct ecat_motor_command 快照
 
 ADC/PWM 实时环需要接入的路径
     ├─ 采样转换和位置读取

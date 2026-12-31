@@ -12,6 +12,7 @@
 
 #include "ecat_drive.h"
 #include "../foc/foc_control.h"
+#include "../interfaces/ecat_motor_snapshot.h"
 
 /* 本转换模块使用的 CiA402 运行模式。 */
 
@@ -45,16 +46,6 @@ struct ecat_foc_bridge {
 	bool initialized, pp_active, pp_pending, pp_acknowledged;
 };
 
-struct ecat_foc_command {
-	int8_t mode;
-	float id_reference_a;
-	float iq_reference_a;
-	float velocity_reference_rad_s;
-	float position_reference_rad;
-	bool power_stage_enabled;
-	bool supported;
-};
-
 int ecat_foc_bridge_init(struct ecat_foc_bridge *bridge,
 			 const struct ecat_foc_bridge_config *config);
 void ecat_foc_bridge_reset(struct ecat_foc_bridge *bridge);
@@ -66,6 +57,6 @@ int ecat_foc_bridge_update(struct ecat_foc_bridge *bridge,
 			   struct ecat_drive *drive,
 			   int32_t actual_position,
 			   int32_t actual_velocity,
-			   struct ecat_foc_command *command);
+			   struct ecat_motor_command *command);
 
 #endif /* APP_ETHERCAT_FOC_BRIDGE_H_ */

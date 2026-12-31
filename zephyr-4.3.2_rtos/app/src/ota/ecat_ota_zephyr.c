@@ -4,7 +4,6 @@
 
 #if defined(CONFIG_APP_ECAT_OTA)
 #include "ecat_ota.h"
-#include "../ethercat/ecat_lan9252.h"
 #include <string.h>
 #include <zephyr/kernel.h>
 #include <zephyr/dfu/flash_img.h>
@@ -48,6 +47,20 @@ static struct {
 	int durable_error;
 #endif
 } ota;
+
+struct ota_binding {
+	struct ecat_ota_platform_config config;
+	uint32_t vendor, product, serial;
+};
+static struct ota_binding ota_binding;
+
+static int maintenance_set(bool enable)
+{
+	if (ota.platform.maintenance == NULL || ota.platform.maintenance->set == NULL) {
+		return -ENODEV;
+	}
+	return ota.platform.maintenance->set(ota.platform.maintenance->context, enable);
+}
 
 static int submit(void *context, const struct ecat_ota_job *job)
 {
@@ -416,7 +429,7 @@ static int file_open(void *context, const char *name, bool write, uint32_t passw
 		if (password != ota.core.config.password) {
 			return -EACCES;
 		}
-		int ret = ecat_lan9252_set_maintenance(true);
+		int ret = maintenance_set(true);
 
 		if (ret != 0) {
 			return ret;
@@ -489,7 +502,7 @@ static int sdo_write(void *context, uint16_t index, uint8_t sub, const void *dat
 	uint32_t command = get32(data);
 
 	if (command == 1) {
-		int ret = ecat_lan9252_set_maintenance(true);
+		int ret = maintenance_set(true);
 
 		if (ret != 0) {
 			return ret;
@@ -506,7 +519,7 @@ static int sdo_write(void *context, uint16_t index, uint8_t sub, const void *dat
 		int ret = ecat_ota_release(&ota.core);
 
 		if (ret == 0 && !ota.core.locked) {
-			ret = ecat_lan9252_set_maintenance(false);
+			ret = maintenance_set(false);
 			ota.maintenance_held = false;
 		}
 		return ret;
@@ -621,7 +634,7 @@ int ecat_ota_zephyr_init(const struct ecat_ota_platform_config *config,
 		NULL, NULL, NULL, K_PRIO_PREEMPT(4), 0, K_NO_WAIT);
 	k_thread_name_set(&ota_thread, "ecat_ota_flash");
 	if (ota.core.locked) {
-		(void)ecat_lan9252_set_maintenance(true);
+		(void)maintenance_set(true);
 		ota.maintenance_held = true;
 	}
 	return 0;
@@ -639,7 +652,7 @@ void ecat_ota_zephyr_poll(uint8_t al, bool power, bool stopped)
 		ota.progress_ms = now;
 	}
 	if (!ota.core.locked && ota.maintenance_held) {
-		(void)ecat_lan9252_set_maintenance(false);
+		(void)maintenance_set(false);
 		ota.maintenance_held = false;
 	}
 	int health = ota.platform.health_check(ota.platform.context);
@@ -658,6 +671,39 @@ void ecat_ota_zephyr_poll(uint8_t al, bool power, bool stopped)
 		ota.progress_ms = now;
 	}
 }
+static int bind_mailbox(void *context, struct ecat_mailbox_ops *mailbox,
+			const struct ecat_maintenance_port *maintenance)
+{
+	struct ota_binding *binding = context;
+
+	if (binding == NULL) {
+		return -EINVAL;
+	}
+	binding->config.maintenance = maintenance;
+	return ecat_ota_zephyr_init(&binding->config, binding->vendor,
+			binding->product, binding->serial, mailbox);
+}
+
+static void poll_service(void *context, uint8_t al_state, bool power_enabled,
+			 bool stopped)
+{
+	ARG_UNUSED(context);
+	ecat_ota_zephyr_poll(al_state, power_enabled, stopped);
+}
+
+int ecat_ota_zephyr_bind(const struct ecat_ota_platform_config *config,
+			uint32_t vendor, uint32_t product, uint32_t serial,
+			struct ecat_runtime_hooks *hooks)
+{
+	if (config == NULL || hooks == NULL) {
+		return -EINVAL;
+	}
+	ota_binding = (struct ota_binding){.config = *config, .vendor = vendor,
+		.product = product, .serial = serial};
+	*hooks = (struct ecat_runtime_hooks){.bind_mailbox = bind_mailbox,
+		.poll = poll_service, .context = &ota_binding};
+	return 0;
+}
 #else
 int ecat_ota_zephyr_init(const struct ecat_ota_platform_config *config,
 	uint32_t vendor, uint32_t product, uint32_t serial, struct ecat_mailbox_ops *mailbox)
@@ -668,5 +714,12 @@ int ecat_ota_zephyr_init(const struct ecat_ota_platform_config *config,
 void ecat_ota_zephyr_poll(uint8_t al, bool power, bool stopped)
 {
 	(void)al; (void)power; (void)stopped;
+}
+int ecat_ota_zephyr_bind(const struct ecat_ota_platform_config *config,
+			uint32_t vendor, uint32_t product, uint32_t serial,
+			struct ecat_runtime_hooks *hooks)
+{
+	(void)config; (void)vendor; (void)product; (void)serial; (void)hooks;
+	return -ENOTSUP;
 }
 #endif

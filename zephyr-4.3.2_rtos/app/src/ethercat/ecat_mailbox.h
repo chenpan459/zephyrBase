@@ -8,6 +8,8 @@
 #define ECAT_EOE_MAX_FRAME 1536U
 #define ECAT_MBX_TIMEOUT_MS 3000U
 
+#include "../interfaces/ecat_file_service.h"
+
 /* 文件后端必须暂存写入；finish(true) 才提交，finish(false) 丢弃。 */
 struct ecat_mailbox_ops {
 	/* 可选应用字典扩展；-ENOENT 表示继续查询内置 CiA402 字典。 */
@@ -15,15 +17,12 @@ struct ecat_mailbox_ops {
 			void *data, size_t *length);
 	int (*sdo_write)(void *context, uint16_t index, uint8_t subindex,
 			 const void *data, size_t length);
-	int (*file_open)(void *context, const char *name, bool write,
-			 uint32_t password);
-	int (*file_read)(void *context, uint32_t offset, uint8_t *data,
-			 size_t capacity, size_t *length);
-	int (*file_write)(void *context, uint32_t offset, const uint8_t *data,
-			  size_t length);
-	int (*file_finish)(void *context, bool commit);
+	ecat_file_open_fn file_open;
+	ecat_file_read_fn file_read;
+	ecat_file_write_fn file_write;
+	ecat_file_finish_fn file_finish;
 	/* 最后一个成功 DATA 的 ACK 已被主站读取；仅在 poll 路径通知。 */
-	void (*file_acknowledged)(void *context);
+	ecat_file_acknowledged_fn file_acknowledged;
 	int (*ethernet_receive)(void *context, const uint8_t *frame, size_t length);
 	void *context;
 };

@@ -31,7 +31,6 @@
 #include "ecat_al.h"
 #include "ecat_sync.h"
 #include "ecat_eoe_net.h"
-#include "../ota/ecat_ota_zephyr.h"
 
 #if DT_NODE_EXISTS(DT_NODELABEL(lan9252))
 
@@ -50,6 +49,12 @@
 #endif
 #define ECAT_THREAD_PRIORITY 2
 
+static int maintenance_request(void *context, bool enable)
+{
+	ARG_UNUSED(context);
+	return ecat_lan9252_set_maintenance(enable);
+}
+
 struct ecat_lan9252_service {
 	struct ecat_drive drive;
 	struct ecat_al al;
@@ -61,12 +66,14 @@ struct ecat_lan9252_service {
 	struct ecat_process_image_config process_image;
 	struct ecat_foc_bridge foc_bridge;
 	struct ecat_foc_bridge_config foc_config;
-	struct ecat_foc_command foc_command;
+	struct ecat_motor_command_store command_store;
 	struct ecat_drive_actuals actuals;
 	uint32_t cycle_us;
 	struct ecat_output_guard output_guard;
 	struct ecat_sync sync;
 	struct ecat_identity identity;
+	struct ecat_runtime_hooks services;
+	struct ecat_maintenance_port maintenance;
 	bool identity_configured;
 	uint64_t reference_timeout_ns;
 	struct ecat_lan9252_status public_status;
@@ -75,7 +82,6 @@ struct ecat_lan9252_service {
 	bool started;
 	bool foc_ready;
 	bool foc_configured;
-	bool foc_command_valid;
 	int last_error;
 };
 
@@ -151,22 +157,21 @@ static uint16_t ecat_lan9252_error_from_adc(uint32_t faults)
 
 static void ecat_lan9252_disable_foc_command(void)
 {
-	struct ecat_foc_command command = {
+	struct ecat_motor_command command = {
 		.mode = service.drive.rxpdo.mode_of_operation,
 		.supported = false,
 		.power_stage_enabled = false,
 	};
 	k_spinlock_key_t key = k_spin_lock(&ecat_lan9252_state_lock);
 
-	service.foc_command = command;
-	service.foc_command_valid = false;
+	ecat_motor_command_store_publish(&service.command_store, &command, false);
 	ecat_output_guard_revoke(&service.output_guard);
 	k_spin_unlock(&ecat_lan9252_state_lock, key);
 }
 
 static int ecat_lan9252_process_foc_command(void)
 {
-	struct ecat_foc_command command;
+	struct ecat_motor_command command;
 	int ret;
 
 	ret = ecat_foc_bridge_update(
@@ -182,13 +187,13 @@ static int ecat_lan9252_process_foc_command(void)
 	{
 		k_spinlock_key_t key = k_spin_lock(&ecat_lan9252_state_lock);
 
-		service.foc_command = command;
-		service.foc_command_valid = command.supported &&
-			command.power_stage_enabled;
+		ecat_motor_command_store_publish(&service.command_store, &command,
+			command.supported && command.power_stage_enabled);
 		uint64_t now = monotonic_ns();
 
 		(void)ecat_output_guard_check_time(&service.output_guard, now);
-		ecat_output_guard_publish(&service.output_guard, service.foc_command_valid);
+		ecat_output_guard_publish(&service.output_guard,
+			command.supported && command.power_stage_enabled);
 		service.output_guard.deadline_ns = now + service.reference_timeout_ns;
 		k_spin_unlock(&ecat_lan9252_state_lock, key);
 	}
@@ -269,7 +274,9 @@ static void ecat_lan9252_thread(void *arg1, void *arg2, void *arg3)
 			fabsf(ota_speed) <= ctx->foc_config.stopped_speed_rad_s;
 
 		k_spin_unlock(&ecat_lan9252_state_lock, ota_key);
-		ecat_ota_zephyr_poll(al, ota_power, ota_stopped);
+		if (ctx->services.poll != NULL) {
+			ctx->services.poll(ctx->services.context, al, ota_power, ota_stopped);
+		}
 		if (ctx->use_zephyr_eoe) {
 			ecat_eoe_net_set_link((al == 2 || al == 4 || al == 8) &&
 				ctx->al.error_code == 0);
@@ -410,6 +417,7 @@ int ecat_lan9252_start(void)
 		return ret;
 	}
 
+	ecat_motor_command_store_init(&service.command_store);
 	ecat_drive_init(&service.drive);
 	if (service.identity_configured) {
 		(void)ecat_drive_set_identity(&service.drive, &service.identity);
@@ -482,7 +490,8 @@ int ecat_lan9252_initialize(const struct ecat_lan9252_config *config)
 		return -EINVAL;
 	}
 #if defined(CONFIG_APP_ECAT_OTA)
-	if (config->ota == NULL) {
+	if (config->services == NULL || config->services->bind_mailbox == NULL ||
+	    config->services->poll == NULL) {
 		return -EINVAL;
 	}
 #endif
@@ -513,15 +522,20 @@ int ecat_lan9252_initialize(const struct ecat_lan9252_config *config)
 	}
 	if (ret == 0) {
 		struct ecat_mailbox_ops mailbox = config->mailbox;
+		service.services = config->services != NULL ? *config->services :
+			(struct ecat_runtime_hooks){0};
+		service.maintenance = (struct ecat_maintenance_port){
+			.set = maintenance_request,
+			.context = NULL};
 
 		if (config->use_zephyr_eoe) {
 			ret = ecat_eoe_net_configure(config->eoe_mac);
 			mailbox.ethernet_receive = ecat_eoe_net_receive;
 		}
 		if (ret == 0) {
-			if (config->ota != NULL) {
-				ret = ecat_ota_zephyr_init(config->ota, config->identity.vendor_id,
-					config->identity.product_code, config->identity.serial_number, &mailbox);
+			if (service.services.bind_mailbox != NULL) {
+				ret = service.services.bind_mailbox(service.services.context, &mailbox,
+					&service.maintenance);
 			}
 		}
 		if (ret == 0) {
@@ -544,7 +558,12 @@ int ecat_lan9252_set_maintenance(bool enable)
 	}
 	service.output_guard.maintenance = enable;
 	ecat_output_guard_revoke(&service.output_guard);
-	service.foc_command_valid = false;
+	struct ecat_motor_command command = {
+		.mode = service.drive.rxpdo.mode_of_operation,
+		.supported = false,
+		.power_stage_enabled = false,
+	};
+	ecat_motor_command_store_publish(&service.command_store, &command, false);
 	service.drive.rxpdo.control_word = 0;
 	k_spin_unlock(&ecat_lan9252_state_lock, key);
 	return 0;
@@ -649,28 +668,30 @@ int ecat_lan9252_set_pwm_callback(ecat_lan9252_pwm_callback_t callback,
 	return 0;
 }
 
-static int get_foc_snapshot(struct ecat_foc_command *command, uint32_t *generation)
+static int get_foc_snapshot(struct ecat_motor_command *command, uint32_t *generation)
 {
 	k_spinlock_key_t key;
-	bool valid;
+	bool valid, store_valid;
+	int ret;
 
 	if (command == NULL) {
 		return -EINVAL;
 	}
 	key = k_spin_lock(&ecat_lan9252_state_lock);
 	(void)ecat_output_guard_check_time(&service.output_guard, monotonic_ns());
-	valid = service.foc_command_valid;
+	ret = ecat_motor_command_store_read(&service.command_store, command,
+		&store_valid);
+	valid = ret == 0 && store_valid;
 	valid = valid && service.output_guard.fault_code == 0 &&
 		service.output_guard.permitted;
-	*command = service.foc_command;
 	if (generation != NULL) {
 		*generation = service.output_guard.generation;
 	}
 	k_spin_unlock(&ecat_lan9252_state_lock, key);
-	return valid ? 0 : -EAGAIN;
+	return ret != 0 ? ret : (valid ? 0 : -EAGAIN);
 }
 
-int ecat_lan9252_get_foc_command(struct ecat_foc_command *command)
+int ecat_lan9252_get_foc_command(struct ecat_motor_command *command)
 {
 	return get_foc_snapshot(command, NULL);
 }
@@ -681,7 +702,7 @@ int ecat_lan9252_foc_current_update(
 	float electrical_angle_rad,
 	struct foc_current_control_output *output)
 {
-	struct ecat_foc_command command;
+	struct ecat_motor_command command;
 	uint32_t generation;
 	int ret;
 
@@ -870,7 +891,7 @@ int ecat_lan9252_set_pwm_callback(ecat_lan9252_pwm_callback_t callback,
 	return -ENODEV;
 }
 
-int ecat_lan9252_get_foc_command(struct ecat_foc_command *command)
+int ecat_lan9252_get_foc_command(struct ecat_motor_command *command)
 {
 	ARG_UNUSED(command);
 	return -ENODEV;

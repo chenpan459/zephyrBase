@@ -117,7 +117,7 @@ int ecat_foc_bridge_update(struct ecat_foc_bridge *bridge,
 			   struct ecat_drive *drive,
 			   int32_t actual_position,
 			   int32_t actual_velocity,
-			   struct ecat_foc_command *command)
+			   struct ecat_motor_command *command)
 {
 	const struct ecat_foc_bridge_config *config;
 	float actual_position_rad;
@@ -133,7 +133,7 @@ int ecat_foc_bridge_update(struct ecat_foc_bridge *bridge,
 	}
 
 	config = &bridge->config;
-	*command = (struct ecat_foc_command){
+	*command = (struct ecat_motor_command){
 		.mode = drive->mode_display,
 		.supported = false,
 	};
@@ -368,7 +368,7 @@ int ecat_foc_bridge_update(struct ecat_foc_bridge *bridge,
 
 	if (!isfinite(iq_reference)) {
 		ecat_foc_bridge_reset(bridge);
-		*command = (struct ecat_foc_command){0};
+		*command = (struct ecat_motor_command){0};
 		return -ERANGE;
 	}
 	command->id_reference_a = 0.0f;

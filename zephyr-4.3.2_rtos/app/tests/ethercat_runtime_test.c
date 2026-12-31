@@ -170,7 +170,7 @@ static void motion_test(void)
 {
 	struct ecat_drive drive;
 	struct ecat_foc_bridge bridge;
-	struct ecat_foc_command command;
+	struct ecat_motor_command command;
 
 	ecat_drive_init(&drive);
 	assert(ecat_foc_bridge_init(&bridge, &config) == 0);

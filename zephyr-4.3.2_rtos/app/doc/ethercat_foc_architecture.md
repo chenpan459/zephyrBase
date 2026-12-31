@@ -79,7 +79,9 @@ Id 参考值当前为 0
 Iq 参考值经过最大电流限制
 ```
 
-计算出的 `struct ecat_foc_command` 由 `ecat_lan9252_get_foc_command()` 提供给 FOC 电流环。
+计算出的 `struct ecat_motor_command` 通过命令快照由
+`ecat_lan9252_get_foc_command()` 提供给 FOC 电流环。快照定义在
+`src/interfaces/ecat_motor_snapshot.h`，运动线程负责发布，实时环只读取。
 
 ## 4. FOC 实时控制环
 

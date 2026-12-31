@@ -12,6 +12,7 @@ target_sources_ifdef(CONFIG_APP_ECAT_GD32_TRNG app PRIVATE
 	src/ethercat/ecat_entropy_gd32.c)
 target_sources(app PRIVATE src/ota/ecat_ota.c src/ota/ecat_ota_image.c
 	src/ota/ecat_ota_zephyr.c)
+target_sources(app PRIVATE src/interfaces/ecat_motor_snapshot.c)
 target_sources_ifdef(CONFIG_APP_ECAT_OTA_PERSISTENT app PRIVATE
 	src/ota/ecat_ota_journal.c src/ota/ecat_ota_store.c)
 target_include_directories(app PRIVATE src/ota)

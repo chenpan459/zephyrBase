@@ -16,7 +16,7 @@
 | [ota_package.py](../tools/ota_package.py) | 调用原生 imgtool 签名、导出公开策略和生成激活/确认记录 |
 
 ```text
-main → 板级 configuration → ecat_lan9252_initialize
+main → 板级 configuration → runtime_hooks.bind_mailbox
   → ecat_ota_zephyr_init：注册复合邮箱回调，启动 Flash 线程和看门狗
 
 通信线程
@@ -42,7 +42,33 @@ SDO/EoE 原回调由复合上下文转发；OTA 接管 FoE 文件服务，与已
 
 ## 2. 板级必须提供的配置
 
-启用 `CONFIG_APP_ECAT_OTA` 后，`ecat_lan9252_config.ota` 必须非空；其类型在 [ecat_ota_zephyr.h](../src/ota/ecat_ota_zephyr.h) 中。
+启用 `CONFIG_APP_ECAT_OTA` 后，应用组合层必须通过
+`ecat_ota_zephyr_bind()` 生成 `ecat_runtime_hooks`，并将其设置到
+`ecat_lan9252_config.services`。EtherCAT 核心只依赖通用运行时 hook，不直接
+include OTA 实现。OTA 配置类型和绑定函数见
+[ecat_ota_zephyr.h](../src/ota/ecat_ota_zephyr.h)，通用 hook 契约见
+[ecat_runtime_hooks.h](../src/interfaces/ecat_runtime_hooks.h)。
+
+板级组合层的绑定顺序如下；`hooks` 必须在 `ecat_lan9252_initialize()` 返回前保持
+有效，通常作为板级静态对象保存：
+
+```c
+static struct ecat_runtime_hooks hooks;
+static struct ecat_ota_platform_config ota_config = {
+        .policy = OTA_TRUST_POLICY,
+        .password = ECAT_FOE_PASSWORD,
+        .boot_configuration_verified = true,
+        .health_check = board_health_check,
+};
+
+ecat_ota_zephyr_bind(&ota_config, identity.vendor_id,
+        identity.product_code, identity.serial_number, &hooks);
+config.services = &hooks;
+ecat_lan9252_initialize(&config);
+```
+
+`ecat_lan9252` 会在绑定邮箱时把维护端口注入 OTA；板级代码不应自行修改
+`ecat_output_guard` 或 OTA 内部状态。
 
 | 字段 | 要求 |
 |---|---|
