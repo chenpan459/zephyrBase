@@ -1,8 +1,8 @@
 # EtherCAT OTA 模块实现与使用
 
-本轮实现对应 [升级设计方案](ethercat_firmware_update.md)。已编写状态机、流式 Flash 后端、签名验证、激活/确认接口、MCUboot 产品策略钩子及打包工具。默认应用仍不猜测板级配置，OTA 为显式选择功能，未进行烧录或实机断电试验。
+本轮实现对应 [升级设计方案](EtherCAT固件升级设计方案.md)。已编写状态机、流式 Flash 后端、签名验证、激活/确认接口、MCUboot 产品策略钩子及打包工具。默认应用仍不猜测板级配置，OTA 为显式选择功能，未进行烧录或实机断电试验。
 
-跨断电续传、双区持久化审计及专用 256 KiB 镜像槽布局已补齐，详见 [OTA 持久化说明](ethercat_ota_persistence.md)。以下基础流程默认指原 384 KiB、非持久化配置；持久化配置使用 download.req 替代无条件 prepare。
+跨断电续传、双区持久化审计及专用 256 KiB 镜像槽布局已补齐，详见 [OTA 持久化说明](OTA持久化说明.md)。以下基础流程默认指原 384 KiB、非持久化配置；持久化配置使用 download.req 替代无条件 prepare。
 
 ## 1. 源码与调用关系
 
@@ -256,6 +256,6 @@ python3 zephyr-4.3.2_rtos/app/tools/ota_package.py control \
 
 测试依赖主机 OpenSSL 开发库、Python cryptography 及 MCUboot/imgtool 的 Python 依赖；执行方式沿用 `app/tests` CMake/CTest，可启用 AddressSanitizer 和 UBSan。
 
-含持久化回归的 7 组 CTest 已在 ASan/UBSan 下全部通过。持久化 MCUboot＋应用 Sysbuild、持久化 OTA＋EoE 应用及旧 OTA 配置均编译通过，断电注入覆盖说明见 [持久化文档](ethercat_ota_persistence.md)。组合构建使用仅保存在临时目录的测试密钥，不是生产签名产物。
+含持久化回归的 7 组 CTest 已在 ASan/UBSan 下全部通过。持久化 MCUboot＋应用 Sysbuild、持久化 OTA＋EoE 应用及旧 OTA 配置均编译通过，断电注入覆盖说明见 [持久化文档](OTA持久化说明.md)。组合构建使用仅保存在临时目录的测试密钥，不是生产签名产物。
 
 编译和主机测试不能证明实际 Flash 断电恢复、硬件关断或主站兼容性。部署前必须在目标板执行设计方案中的断电、看门狗、回滚和多从站测试。

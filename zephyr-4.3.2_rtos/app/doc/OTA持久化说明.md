@@ -1,6 +1,6 @@
 # OTA 跨断电续传与持久化审计
 
-本文对应新增的 `CONFIG_APP_ECAT_OTA_PERSISTENT` 功能。基础收发、签名和激活接口见 [OTA 实现说明](ethercat_ota_implementation.md)。本功能使用专用 Flash 日志，不复用电机参数区、MCUboot trailer 或 scratch 保存日志。
+本文对应新增的 `CONFIG_APP_ECAT_OTA_PERSISTENT` 功能。基础收发、签名和激活接口见 [OTA 实现说明](OTA模块实现与使用.md)。本功能使用专用 Flash 日志，不复用电机参数区、MCUboot trailer 或 scratch 保存日志。
 
 ## 1. 已实现的行为
 
@@ -196,7 +196,7 @@ python3 zephyr-4.3.2_rtos/app/tools/ota_package.py audit \
 -DAPP_ECAT_OTA_DURABLE_PROFILE=ON
 ```
 
-该 profile 为应用选择 `ota.conf + ota_durable.conf`，并为应用和 MCUboot 选择同一个 `ota_durable.overlay`；同时为 Bootloader 添加 [ota_durable_mcuboot.conf](../ota_durable_mcuboot.conf)。仍需提供正确签名密钥、带布局的公开策略头，以及 ota_boot 模块，完整基础参数见 [实现说明](ethercat_ota_implementation.md)。
+该 profile 为应用选择 `ota.conf + ota_durable.conf`，并为应用和 MCUboot 选择同一个 `ota_durable.overlay`；同时为 Bootloader 添加 [ota_durable_mcuboot.conf](../ota_durable_mcuboot.conf)。仍需提供正确签名密钥、带布局的公开策略头，以及 ota_boot 模块，完整基础参数见 [实现说明](OTA模块实现与使用.md)。
 
 板级 `ecat_ota_platform_config` 还须把 `persistent_layout_verified` 置为已核实结果，且 `policy.layout` 为 `0x00020001`。该标志不是自动探测旧 Bootloader 的能力；只在实际共同迁移部署验证完成后设置。
 

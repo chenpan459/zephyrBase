@@ -2,7 +2,7 @@
 
 本文对应本轮源码更新。软件回归通过不等同于实际电机闭环、主站互操作或 ETG 一致性测试通过。
 
-MCU 应用固件的 FoE 下载、Flash 存储、MCUboot 试运行及回滚规划见 [升级设计方案](ethercat_firmware_update.md)，已开发的软件模块、构建和主站操作见 [OTA 模块实现与使用](ethercat_ota_implementation.md)。
+MCU 应用固件的 FoE 下载、Flash 存储、MCUboot 试运行及回滚规划见 [升级设计方案](EtherCAT固件升级设计方案.md)，已开发的软件模块、构建和主站操作见 [OTA 模块实现与使用](OTA模块实现与使用.md)。
 
 ## 1. 修复与新增功能
 

@@ -570,8 +570,8 @@ ASAN_OPTIONS=detect_leaks=0 ctest --test-dir /tmp/seagull-foc-tests --output-on-
 
 配套文档：
 
-- [FOC 源码评审与修改记录](foc_review.md)：已修复问题、接口约束及测试范围。
-- [LAN9252、EtherCAT 与 FOC 调用架构](ethercat_foc_architecture.md)：通信线程与实时控制接口。
-- [EtherCAT 功能完善与板级接入](ethercat_completion.md)：板级配置、输出保护和协议接入。
+- [FOC 源码评审与修改记录](FOC源码评审与修改记录.md)：已修复问题、接口约束及测试范围。
+- [LAN9252、EtherCAT 与 FOC 调用架构](LAN9252_EtherCAT与FOC调用架构.md)：通信线程与实时控制接口。
+- [EtherCAT 功能完善与板级接入](EtherCAT功能完善与板级接入.md)：板级配置、输出保护和协议接入。
 
 当前可确认的是基础算法及接口已有实现、已有软件回归；电机参数辨识、自动对齐、实际电流闭环时序和负载表现仍需板级开发及实测。

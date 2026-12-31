@@ -1,7 +1,7 @@
 # CoE、FoE、EoE 与 DC 实现和接入
 
 本轮新增输出仲裁、运动轮廓、SDO Info/EMCY、设备身份及可选网络后端，详见
-[功能完善与板级接入](ethercat_completion.md)。
+[功能完善与板级接入](EtherCAT功能完善与板级接入.md)。
 
 ## 1. 文件与调用关系
 

@@ -7,7 +7,7 @@ cd -- "${SCRIPT_DIR}"
 # 默认使用工程本地环境，其他环境可通过 VENV_DIR 指定。
 VENV_DIR="${VENV_DIR:-${SCRIPT_DIR}/.venv}"
 if [[ ! -f "${VENV_DIR}/bin/activate" ]]; then
-	echo "缺少 Python 环境：${VENV_DIR}，准备方法见 app/doc/build_environment.md。" >&2
+	echo "缺少 Python 环境：${VENV_DIR}，准备方法见 app/doc/构建环境说明.md。" >&2
 	exit 1
 fi
 source "${VENV_DIR}/bin/activate"

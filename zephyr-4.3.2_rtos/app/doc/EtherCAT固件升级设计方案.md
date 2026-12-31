@@ -6,7 +6,7 @@
 
 FoE 负责把文件传到从站；LAN9252 负责 EtherCAT 链路和邮箱访问；MCU 负责接收、写入备用 Flash、检查固件及请求启动。LAN9252 不会自动把文件烧录进 MCU。
 
-本文保留原升级设计。当前接入步骤见 [OTA 模块实现与使用](ethercat_ota_implementation.md)，跨断电续传及双区持久化日志见 [OTA 持久化说明](ethercat_ota_persistence.md)。设计中的断电恢复和主站互操作仍需实机验收。只升级 MCU 应用，不远程升级 MCUboot、LAN9252 SII EEPROM 或其他设备固件。
+本文保留原升级设计。当前接入步骤见 [OTA 模块实现与使用](OTA模块实现与使用.md)，跨断电续传及双区持久化日志见 [OTA 持久化说明](OTA持久化说明.md)。设计中的断电恢复和主站互操作仍需实机验收。只升级 MCU 应用，不远程升级 MCUboot、LAN9252 SII EEPROM 或其他设备固件。
 
 FoE/Bootstrap 的固件传输方式可参考 [Beckhoff 固件下载流程](https://infosys.beckhoff.com/content/1033/el3255/4348714379.html?id=1693421940591675821)。本文使用的文件名、升级状态和厂商对象是本项目的设计，不是 EtherCAT 标准统一规定的升级接口。
 
@@ -313,7 +313,7 @@ IDLE
 | 确认记录写入时断电 | 验证 MCUboot 确认语义；重新读取实际状态，不用日志声称成功 |
 | 两个应用镜像都损坏 | 本地 SWD/ROM 恢复；远程恢复需另建独立救援服务 |
 
-基础配置在新连接后重新建立会话、清理候选槽并从头传输。新增持久化配置已实现跨断电续传：绑定完整文件摘要、设备身份与签名布局，校验已提交扇区前缀后擦除未提交尾部，再从检查点接收文件后缀；具体接口、分区迁移和审计规则见 [跨断电续传与持久化审计](ethercat_ota_persistence.md)。同一 FoE 会话的包级重传与上述持久化恢复仍是两种机制。
+基础配置在新连接后重新建立会话、清理候选槽并从头传输。新增持久化配置已实现跨断电续传：绑定完整文件摘要、设备身份与签名布局，校验已提交扇区前缀后擦除未提交尾部，再从检查点接收文件后缀；具体接口、分区迁移和审计规则见 [跨断电续传与持久化审计](OTA持久化说明.md)。同一 FoE 会话的包级重传与上述持久化恢复仍是两种机制。
 
 ## 12. 一台主站下面多个从站如何升级
 
@@ -365,8 +365,8 @@ FoE 是针对指定从站邮箱的文件会话。主站必须按扫描结果和�
 
 ## 14. 相关资料
 
-- [EtherCAT 功能完善与板级接入](ethercat_completion.md)。
-- [FOC 电机采集与控制](foc_motor_control.md)。
+- [EtherCAT 功能完善与板级接入](EtherCAT功能完善与板级接入.md)。
+- [FOC 电机采集与控制](FOC电机采集与控制说明.md)。
 - [Zephyr 本仓库 MCUboot API](../../zephyr-4.3.2/include/zephyr/dfu/mcuboot.h) 与 [Flash image API](../../zephyr-4.3.2/include/zephyr/dfu/flash_img.h)：实施时优先对齐当前本地版本。
 - [MCUboot 设计](https://docs.mcuboot.com/design.html)：镜像、交换及启动语义；在线文档可能较仓库版本更新。
 
